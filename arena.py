@@ -1,12 +1,15 @@
 """Coin Chase arena: pick two bots in your browser and watch them play,
 run a league, or play against a bot yourself.
 
-Usage:
+Start it by double-clicking "Coin Chase Arena.command" in Finder, or:
     python3 arena.py            # opens the arena in your browser
     python3 arena.py --no-open  # just start it
 
+Stop it with the Stop arena button on the page (or Ctrl+C in the terminal).
+Starting it again while it's running replaces the old copy.
+
 Bots are re-read every time you press Play, so you can change a bot and play
-again straight away. Press Ctrl+C in the terminal to stop it.
+again straight away.
 """
 
 import ast
@@ -15,13 +18,16 @@ import queue
 import random
 import sys
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
+from urllib.request import Request, urlopen
 
 import play
 
 PAGE = play.HERE / "arena.html"
+APP = "coin-chase-arena"  # how one arena recognises another
 
 
 def describe(name):
@@ -230,8 +236,23 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(human_move(parse_qs(url.query)))
         elif url.path == "/api/human/quit":
             self.send_json(human_quit())
+        elif url.path == "/api/ping":
+            self.send_json({"app": APP})
         else:
             self.send_error(404)
+
+    def do_POST(self):
+        if urlparse(self.path).path != "/api/stop":
+            self.send_error(404)
+            return
+        # Only our own page (or another arena starting up, which sends no Origin) may stop us.
+        origin = self.headers.get("Origin")
+        if origin and origin != f"http://{self.headers.get('Host')}":
+            self.send_error(403)
+            return
+        human_quit()
+        self.send_json({"ok": True})
+        threading.Thread(target=self.server.shutdown).start()
 
     def send_json(self, data):
         self.send(json.dumps(data).encode(), "application/json")
@@ -248,24 +269,53 @@ class Handler(BaseHTTPRequestHandler):
         pass  # keep the terminal quiet
 
 
+def stop_old_arena(port):
+    """If an older arena is using this port, ask it to stop. True if it did."""
+    base = f"http://127.0.0.1:{port}"
+    try:
+        with urlopen(f"{base}/api/ping", timeout=1) as r:
+            if json.load(r).get("app") != APP:
+                return False
+        urlopen(Request(f"{base}/api/stop", method="POST"), timeout=2).close()
+    except (OSError, ValueError):
+        return False  # something else is using this port
+    print("Stopped the arena that was already running.")
+    return True
+
+
+def open_server(port):
+    try:
+        return HTTPServer(("127.0.0.1", port), Handler)  # this computer only
+    except OSError:
+        return None
+
+
 def main():
+    server = None
     for port in range(8000, 8020):
-        try:
-            server = HTTPServer(("127.0.0.1", port), Handler)  # this computer only
+        server = open_server(port)
+        if server is None and stop_old_arena(port):
+            for _ in range(20):  # give the old one a moment to let go of the port
+                time.sleep(0.25)
+                server = open_server(port)
+                if server:
+                    break
+        if server:
             break
-        except OSError:
-            continue
     else:
         raise SystemExit("Couldn't find a free port between 8000 and 8019.")
 
     url = f"http://127.0.0.1:{port}/"
-    print(f"Coin Chase arena running at {url}\nPress Ctrl+C to stop.")
+    print(f"Coin Chase arena running at {url}")
+    print("To stop it, press Stop arena on the page, or Ctrl+C here.")
     if "--no-open" not in sys.argv:
         webbrowser.open(url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nArena closed.")
+        pass
+    server.server_close()
+    print("\nArena stopped. You can close this window.")
 
 
 if __name__ == "__main__":

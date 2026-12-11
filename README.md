@@ -18,11 +18,13 @@ python3 play.py partner greedy_bot
 
 ## Pick bots in your browser
 
+Double-click **Coin Chase Arena** (the `Coin Chase Arena.command` file) in this folder, or run:
+
 ```
 python3 arena.py
 ```
 
-This opens a page where you choose two bots and press **Play match** to watch them. It reads the bots again each time, so you can change a bot and play straight away. **Rematch** replays the same boards, which is the fairest way to see if a change helped. Pick **You (keyboard)** as the blue player to play against a bot yourself, using the arrow keys or WASD. **Wait for me** gives you as long as you like for each move. The **League** tab plays every bot against every other and shows the table; click any result to watch that match. Press Ctrl+C in the terminal to stop it.
+This opens a page where you choose two bots and press **Play match** to watch them. It reads the bots again each time, so you can change a bot and play straight away. **Rematch** replays the same boards, which is the fairest way to see if a change helped. Pick **You (keyboard)** as the blue player to play against a bot yourself, using the arrow keys or WASD. **Wait for me** gives you as long as you like for each move. The **League** tab plays every bot against every other and shows the table; click any result to watch that match. When you're done, press **Stop arena** at the top of the page. Starting it again while it's already running simply replaces the old copy.
 
 ## Play a league
 
