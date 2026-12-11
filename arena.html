@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coin Chase Arena</title>
+<style>
+  :root {
+    --bg: #f4f2ec; --panel: #ffffff; --panel-2: #faf8f4; --ink: #1d2127; --muted: #6b7280;
+    --line: #e5e0d5; --cell: #f4f1ea; --a: #2f6fdf; --b: #e0702a; --coin: #e6b422; --coin-edge: #b58900;
+    --shadow: 0 1px 2px rgba(20, 20, 20, .04), 0 10px 30px rgba(20, 20, 20, .06);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111316; --panel: #1a1d21; --panel-2: #1c1f24; --ink: #eceff3; --muted: #959ea8;
+      --line: #2b3037; --cell: #24282e; --a: #5b93f5; --b: #f08a47; --coin: #f2c94c; --coin-edge: #c9a227;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25);
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 var(--font); }
+  button, select, input { font: inherit; color: inherit; }
+
+  .top {
+    max-width: 1080px; margin: 0 auto; padding: 22px 20px 6px;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff6 0 18%, transparent 19%), var(--coin);
+    box-shadow: inset 0 0 0 3px var(--coin-edge);
+  }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  .brand p { margin: 0; color: var(--muted); font-size: 13px; }
+  .keys { color: var(--muted); font-size: 12.5px; margin: 0; }
+  kbd {
+    font: 11.5px/1 var(--font); padding: 3px 6px; border-radius: 5px; margin: 0 2px;
+    border: 1px solid var(--line); border-bottom-width: 2px; background: var(--panel);
+  }
+
+  .layout {
+    max-width: 1080px; margin: 0 auto; padding: 14px 20px 40px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+  }
+  @media (max-width: 880px) { .layout { grid-template-columns: minmax(0, 1fr); padding: 10px 12px 32px; } .keys { display: none; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+  aside { display: flex; flex-direction: column; gap: 20px; }
+
+  /* the board */
+  .stage { padding: 16px; }
+  .board-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+  .side { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .side.b { justify-content: flex-end; }
+  .side .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .side.a .score { color: var(--a); } .side.b .score { color: var(--b); }
+  .score.bump { animation: bump .35s ease-out; }
+  @keyframes bump { 40% { transform: scale(1.25); } }
+  .mid { text-align: center; font-weight: 600; font-size: 14px; }
+  .mid .sub { color: var(--muted); font-weight: 400; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .swatch { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .a .swatch, .swatch.a { background: var(--a); } .b .swatch, .swatch.b { background: var(--b); }
+
+  .tug { position: relative; height: 6px; border-radius: 3px; background: var(--cell); margin: 14px 0; overflow: hidden; }
+  .tug i { position: absolute; top: 0; bottom: 0; transition: width .2s; }
+  .tug .ta { left: 0; background: var(--a); } .tug .tb { right: 0; background: var(--b); }
+
+  canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 12px; background: var(--panel-2); }
+
+  .controls { display: flex; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .icon {
+    width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel); cursor: pointer; display: grid; place-items: center; font-size: 15px;
+  }
+  .icon.main { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+  .icon:hover { border-color: var(--muted); }
+  input[type=range] { flex: 1; min-width: 120px; accent-color: var(--ink); }
+
+  .seg { display: inline-flex; background: var(--cell); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button {
+    border: 0; background: transparent; padding: 5px 10px; border-radius: 7px;
+    font-size: 13px; color: var(--muted); cursor: pointer;
+  }
+  .seg button.on { background: var(--panel); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+
+  /* the match setup */
+  .setup { padding: 18px; }
+  h2 { font-size: 15px; margin: 0 0 14px; }
+  .slot { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel-2); position: relative; }
+  .slot::before { content: ""; position: absolute; left: -1px; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; }
+  .slot.a::before { background: var(--a); } .slot.b::before { background: var(--b); }
+  .slot-row { display: flex; align-items: center; gap: 10px; }
+  .select { position: relative; flex: 1; }
+  .select::after { content: "▾"; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  select {
+    appearance: none; -webkit-appearance: none; width: 100%; border: 0; background: transparent;
+    font-weight: 600; font-size: 16px; padding: 2px 18px 2px 0; cursor: pointer; outline-offset: 3px;
+  }
+  .about { margin: 4px 0 0 22px; color: var(--muted); font-size: 13px; min-height: 19px; }
+  .swap {
+    display: block; margin: -6px auto; position: relative; z-index: 1;
+    border: 1px solid var(--line); background: var(--panel); border-radius: 999px;
+    padding: 3px 12px; font-size: 12.5px; color: var(--muted); cursor: pointer;
+  }
+  .swap:hover { color: var(--ink); border-color: var(--muted); }
+  .row { display: flex; justify-content: space-between; align-items: center; margin: 16px 0; }
+  .label { color: var(--muted); font-size: 13px; }
+  .actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .actions button {
+    border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel);
+  }
+  .actions .primary { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+  .actions button:disabled { opacity: .5; cursor: default; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 10px 0 0; }
+
+  /* the result */
+  .result { padding: 18px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: var(--muted); margin: 0 0 4px; font-weight: 600; }
+  .result h2 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .result h2.a { color: var(--a); } .result h2.b { color: var(--b); }
+  .result .sub { color: var(--muted); margin: 2px 0 14px; font-size: 13.5px; }
+  .games { display: flex; flex-direction: column; gap: 4px; }
+  .game {
+    display: grid; grid-template-columns: 62px 1fr auto 14px; align-items: center; gap: 10px;
+    border: 1px solid transparent; background: transparent; border-radius: 9px;
+    padding: 7px 8px; cursor: pointer; text-align: left; font-size: 13.5px;
+  }
+  .game:hover { background: var(--panel-2); }
+  .game.on { background: var(--panel-2); border-color: var(--line); font-weight: 600; }
+  .g-bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--cell); }
+  .g-bar .fa { background: var(--a); } .g-bar .fb { background: var(--b); margin-left: auto; }
+  .g-s { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; min-width: 56px; }
+  .g-w { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); }
+  .g-w.wa { background: var(--a); border-color: var(--a); } .g-w.wb { background: var(--b); border-color: var(--b); }
+  details { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  summary { cursor: pointer; color: var(--b); font-size: 13.5px; font-weight: 600; }
+  pre { white-space: pre-wrap; font-size: 12px; color: var(--muted); max-height: 220px; overflow: auto; margin: 8px 0 0; }
+  .error {
+    margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 13.5px;
+    background: color-mix(in srgb, var(--b) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--b) 35%, var(--panel));
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo"></span>
+    <div><h1>Coin Chase</h1><p>Arena</p></div>
+  </div>
+  <p class="keys"><kbd>Space</kbd> play / pause &nbsp; <kbd>←</kbd><kbd>→</kbd> step &nbsp; <kbd>1</kbd>–<kbd>9</kbd> pick a game</p>
+</header>
+
+<div class="layout">
+  <section class="stage card">
+    <div class="board-head">
+      <div class="side a"><span class="swatch"></span><span class="name" id="nameA">…</span><span class="score" id="scoreA">0</span></div>
+      <div class="mid"><div id="gameLabel">Getting ready</div><div class="sub" id="turnLabel">&nbsp;</div></div>
+      <div class="side b"><span class="score" id="scoreB">0</span><span class="name" id="nameB">…</span><span class="swatch"></span></div>
+    </div>
+    <div class="tug" title="Share of this board's coins"><i class="ta" id="tugA"></i><i class="tb" id="tugB"></i></div>
+    <canvas id="board"></canvas>
+    <div class="controls">
+      <button class="icon main" id="playBtn" title="Play / pause (Space)">▶</button>
+      <button class="icon" id="backBtn" title="Step back (←)">‹</button>
+      <button class="icon" id="fwdBtn" title="Step forward (→)">›</button>
+      <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Turn">
+      <div class="seg" id="speedSeg" aria-label="Speed"></div>
+    </div>
+  </section>
+
+  <aside>
+    <section class="card setup">
+      <h2>Match</h2>
+      <div class="slot a">
+        <div class="slot-row"><span class="swatch"></span><div class="select"><select id="botA" aria-label="Blue bot"></select></div></div>
+        <p class="about" id="aboutA"></p>
+      </div>
+      <button class="swap" id="swapBtn" title="Swap sides">⇅ swap</button>
+      <div class="slot b">
+        <div class="slot-row"><span class="swatch"></span><div class="select"><select id="botB" aria-label="Orange bot"></select></div></div>
+        <p class="about" id="aboutB"></p>
+      </div>
+      <div class="row"><span class="label">Games in the match</span><div class="seg" id="gamesSeg"></div></div>
+      <div class="actions">
+        <button class="primary" id="goBtn">Play match</button>
+        <button id="rematchBtn" disabled title="Same boards as last time">Rematch</button>
+      </div>
+      <p class="hint">Rematch uses the same boards as last time, so you can see if a change to a bot helped.</p>
+    </section>
+
+    <p class="error" id="error" hidden></p>
+
+    <section class="card result" id="result" hidden>
+      <p class="eyebrow">Result</p>
+      <h2 id="headline"></h2>
+      <p class="sub" id="series"></p>
+      <div class="games" id="gameList"></div>
+      <details id="problems" hidden><summary id="problemSummary"></summary><pre id="problemText"></pre></details>
+    </section>
+  </aside>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $("board"), ctx = canvas.getContext("2d");
+const fmt = n => String(Math.round(n * 10) / 10);
+const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0], stay: [0, 0] };
+const SPEEDS = [["Slow", 4], ["Normal", 8], ["Fast", 16], ["Turbo", 40]];
+const GAME_COUNTS = [[1, 1], [3, 3], [5, 5], [7, 7]];
+
+let theme = {}, BOTS = [], M = null;           // M is the match on screen
+let game = 0, frame = 0, t = 0, hold = 0;      // t: how far between this turn and the next (0 to 1)
+let playing = false, lastTime = 0, shown = "", scores = [0, 0];
+let speed = +localStorage.getItem("cc.speed") || 8;
+let games = +localStorage.getItem("cc.games") || 5;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function readTheme() {
+  const s = getComputedStyle(document.documentElement);
+  for (const k of ["panel-2", "cell", "ink", "muted", "a", "b", "coin", "coin-edge"]) theme[k] = s.getPropertyValue("--" + k).trim();
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readTheme);
+
+function segmented(box, items, current, pick) {
+  box.replaceChildren();
+  for (const [label, value] of items) {
+    const b = el("button", value === current ? "on" : "", label);
+    b.onclick = () => { [...box.children].forEach(c => c.classList.toggle("on", c === b)); pick(value); };
+    box.append(b);
+  }
+}
+
+// ---------- choosing bots ----------
+
+async function loadBots() {
+  BOTS = await (await fetch("/api/bots")).json();
+  const names = BOTS.map(b => b.name);
+  const fill = (select, saved, fallback) => {
+    const keep = select.value || localStorage.getItem(saved);
+    select.replaceChildren(...names.map(n => new Option(n, n)));
+    select.value = names.includes(keep) ? keep : fallback;
+  };
+  fill($("botA"), "cc.a", names.find(n => n !== "greedy_bot") || names[0]);
+  fill($("botB"), "cc.b", names.includes("greedy_bot") ? "greedy_bot" : names[1] || names[0]);
+  describeBots();
+}
+
+function describeBots() {
+  for (const side of ["A", "B"]) {
+    const bot = BOTS.find(b => b.name === $("bot" + side).value);
+    $("about" + side).textContent = bot && bot.about ? bot.about : "No description yet.";
+  }
+  localStorage.setItem("cc.a", $("botA").value);
+  localStorage.setItem("cc.b", $("botB").value);
+}
+
+$("botA").onchange = $("botB").onchange = describeBots;
+$("swapBtn").onclick = () => {
+  [$("botA").value, $("botB").value] = [$("botB").value, $("botA").value];
+  describeBots();
+};
+addEventListener("focus", () => loadBots().catch(() => {}));  // picks up new bot files
+
+// ---------- playing a match ----------
+
+async function playMatch(seed) {
+  const go = $("goBtn"), again = $("rematchBtn");
+  go.disabled = again.disabled = true;
+  go.textContent = "Playing…";
+  $("error").hidden = true;
+  const query = new URLSearchParams({ a: $("botA").value, b: $("botB").value, games });
+  if (seed != null) query.set("seed", seed);
+  try {
+    const data = await (await fetch("/api/match?" + query)).json();
+    if (data.error) throw new Error(data.error);
+    M = data;
+    showResult();
+    showGame(0);
+    playing = true;
+  } catch (e) {
+    $("error").textContent = e instanceof TypeError
+      ? "Can't reach the arena. Is python3 arena.py still running in the terminal?"
+      : e.message;
+    $("error").hidden = false;
+  } finally {
+    go.disabled = false;
+    go.textContent = "Play match";
+    again.disabled = !M;
+  }
+}
+
+$("goBtn").onclick = () => playMatch();
+$("rematchBtn").onclick = () => playMatch(M.seed);
+
+function showResult() {
+  const [wa, wb] = M.wins, [na, nb] = M.names;
+  const h = $("headline");
+  h.textContent = wa === wb ? "It's a tie" : `${wa > wb ? na : nb} wins`;
+  h.className = wa === wb ? "" : wa > wb ? "a" : "b";
+  $("series").textContent = `${wa}–${wb} in games · ${fmt(M.coins[0])}–${fmt(M.coins[1])} coins`;
+
+  const list = $("gameList");
+  list.replaceChildren();
+  M.games.forEach((g, i) => {
+    const [a, b] = g.score, total = a + b || 1;
+    const row = el("button", "game");
+    const bar = el("span", "g-bar"), fa = el("i", "fa"), fb = el("i", "fb");
+    fa.style.width = (a / total * 100) + "%";
+    fb.style.width = (b / total * 100) + "%";
+    bar.append(fa, fb);
+    const winner = el("span", "g-w" + (a > b ? " wa" : b > a ? " wb" : ""));
+    winner.title = a === b ? "Draw" : `${a > b ? na : nb} won`;
+    row.append(el("span", "", `Game ${i + 1}`), bar, el("span", "g-s", `${fmt(a)}–${fmt(b)}`), winner);
+    row.onclick = () => { showGame(i); playing = true; };
+    list.append(row);
+  });
+
+  const count = M.problem_count;
+  $("problems").hidden = !count;
+  $("problems").open = false;
+  if (count) {
+    $("problemSummary").textContent = `${count} problem${count > 1 ? "s" : ""} with the bots`;
+    const more = count - M.problems.length;
+    $("problemText").textContent = M.problems.join("\n\n") + (more > 0 ? `\n\n…and ${more} more` : "");
+  }
+  $("result").hidden = false;
+  $("nameA").textContent = na;
+  $("nameB").textContent = nb;
+}
+
+function showGame(i) {
+  game = i; frame = 0; t = 0; hold = 0;
+  scores = [0, 0];
+  $("scrub").max = M.games[i].frames.length - 1;
+}
+
+// ---------- controls ----------
+
+function lastFrame() { return M.games[game].frames.length - 1; }
+
+function togglePlay() {
+  if (!M) return;
+  const finished = game === M.games.length - 1 && frame === lastFrame();
+  if (finished) { showGame(0); playing = true; }
+  else playing = !playing;
+}
+
+function step(d) {
+  if (!M) return;
+  playing = false; t = 0;
+  frame = Math.max(0, Math.min(lastFrame(), frame + d));
+}
+
+$("playBtn").onclick = togglePlay;
+$("backBtn").onclick = () => step(-1);
+$("fwdBtn").onclick = () => step(1);
+$("scrub").oninput = e => { if (M) { playing = false; t = 0; frame = +e.target.value; } };
+
+addEventListener("keydown", e => {
+  const tag = e.target.tagName;
+  if (!M || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (tag === "SELECT" || (tag === "INPUT" && e.target.type !== "range")) return;
+  if (e.key === " " && tag !== "BUTTON") { e.preventDefault(); togglePlay(); }
+  else if (tag === "INPUT") return;  // the timeline handles its own arrow keys
+  else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); step(1); }
+  else if (/^[1-9]$/.test(e.key) && +e.key <= M.games.length) { showGame(+e.key - 1); playing = true; }
+});
+
+// ---------- animation ----------
+
+function advance(dt) {
+  const last = lastFrame();
+  if (frame >= last) {
+    // hold the final board for a moment, then go on to the next game
+    if (game < M.games.length - 1) {
+      hold += dt;
+      if (hold > 1.8) { showGame(game + 1); playing = true; }
+    } else {
+      playing = false;
+    }
+    return;
+  }
+  t += dt * speed;
+  while (t >= 1 && frame < last) { t -= 1; frame++; }
+  if (frame >= last) { t = 0; hold = 0; }
+}
+
+function loop(now) {
+  const dt = Math.min(0.1, (now - (lastTime || now)) / 1000);
+  lastTime = now;
+  if (M && playing) advance(dt);
+  draw();
+  if (M) updatePanel();
+  requestAnimationFrame(loop);
+}
+
+function updatePanel() {
+  const g = M.games[game], f = g.frames[frame], last = g.frames.length - 1;
+  const key = [game, frame, playing].join();
+  if (key === shown) return;
+  shown = key;
+
+  ["A", "B"].forEach((side, i) => {
+    const box = $("score" + side);
+    box.textContent = fmt(f.score[i]);
+    if (f.score[i] > scores[i]) { box.classList.remove("bump"); void box.offsetWidth; box.classList.add("bump"); }
+    scores[i] = f.score[i];
+  });
+  const total = g.frames[0].coins.length || 1;
+  $("tugA").style.width = (f.score[0] / total * 100) + "%";
+  $("tugB").style.width = (f.score[1] / total * 100) + "%";
+  $("gameLabel").textContent = `Game ${game + 1} of ${M.games.length}`;
+  $("turnLabel").textContent = `Turn ${frame} of ${last} · ${f.coins.length} coin${f.coins.length === 1 ? "" : "s"} left`;
+  $("scrub").max = last;
+  $("scrub").value = frame;
+  $("playBtn").textContent = playing ? "❚❚" : "▶";
+  [...$("gameList").children].forEach((b, i) => b.classList.toggle("on", i === game));
+}
+
+function drawCoin(x, y, size, cell) {
+  const cx = (x + .5) * cell, cy = (y + .5) * cell, r = cell * .24 * size;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = theme.coin; ctx.fill();
+  ctx.lineWidth = cell * .05 * size; ctx.strokeStyle = theme["coin-edge"]; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx - r * .32, cy - r * .32, r * .28, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fill();
+}
+
+function draw() {
+  const size = canvas.width;
+  const W = M ? M.width : 15, H = M ? M.height : 15, cell = size / W;
+  ctx.clearRect(0, 0, size, size);
+
+  // a faint checkerboard
+  ctx.fillStyle = theme.cell;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((x + y) % 2 === 0) ctx.fillRect(x * cell, y * cell, cell, cell);
+  if (!M) return;
+
+  const g = M.games[game], frames = g.frames, last = frames.length - 1;
+  const f = frames[frame], next = frames[Math.min(frame + 1, last)];
+  const at = i => [0, 1].map(k => f.pos[i][k] + (next.pos[i][k] - f.pos[i][k]) * t);
+
+  // coins shrink away as a bot arrives on them
+  const stillThere = new Set(next.coins.map(c => c.join()));
+  for (const [x, y] of f.coins) {
+    const s = stillThere.has(x + "," + y) ? 1 : 1 - t;
+    if (s > .02) drawCoin(x, y, s, cell);
+  }
+
+  // a ring where a coin was just eaten
+  if (frame > 0 && t > 0) {
+    const now = new Set(f.coins.map(c => c.join()));
+    for (const [x, y] of frames[frame - 1].coins) {
+      if (now.has(x + "," + y)) continue;
+      ctx.beginPath(); ctx.arc((x + .5) * cell, (y + .5) * cell, cell * (.28 + .4 * t), 0, Math.PI * 2);
+      ctx.globalAlpha = (1 - t) * .9; ctx.lineWidth = cell * .06; ctx.strokeStyle = theme.coin; ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // trails
+  ctx.lineCap = ctx.lineJoin = "round";
+  for (let i = 0; i < 2; i++) {
+    const pts = [];
+    for (let k = Math.max(0, frame - 10); k <= frame; k++) pts.push(frames[k].pos[i]);
+    pts.push(at(i));
+    ctx.strokeStyle = theme[i ? "b" : "a"];
+    ctx.lineWidth = cell * .16;
+    for (let k = 1; k < pts.length; k++) {
+      ctx.globalAlpha = .3 * k / pts.length;
+      ctx.beginPath();
+      ctx.moveTo((pts[k - 1][0] + .5) * cell, (pts[k - 1][1] + .5) * cell);
+      ctx.lineTo((pts[k][0] + .5) * cell, (pts[k][1] + .5) * cell);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // the bots, with an eye looking the way they're heading
+  const pos = [at(0), at(1)];
+  const close = Math.abs(pos[0][0] - pos[1][0]) < .5 && Math.abs(pos[0][1] - pos[1][1]) < .5;
+  for (let i = 0; i < 2; i++) {
+    const cx = (pos[i][0] + .5) * cell + (close ? (i ? .16 : -.16) * cell : 0);
+    const cy = (pos[i][1] + .5) * cell, r = cell * .36;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.25)"; ctx.shadowBlur = cell * .3; ctx.shadowOffsetY = cell * .06;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = theme[i ? "b" : "a"]; ctx.fill();
+    ctx.restore();
+    const moves = frame < last ? next.moves : f.moves;
+    const [dx, dy] = DIRS[(moves && moves[i]) || "stay"];
+    ctx.beginPath(); ctx.arc(cx + dx * r * .42, cy + dy * r * .42, r * .32, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff"; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + dx * r * .56, cy + dy * r * .56, r * .15, 0, Math.PI * 2);
+    ctx.fillStyle = "#1d2127"; ctx.fill();
+  }
+
+  // end of a game
+  if (frame === last) {
+    const [a, b] = g.score;
+    ctx.globalAlpha = .85; ctx.fillStyle = theme["panel-2"];
+    ctx.fillRect(0, size * .38, size, size * .24);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `700 ${cell * .9}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    ctx.fillStyle = a === b ? theme.ink : theme[a > b ? "a" : "b"];
+    ctx.fillText(a === b ? `Game ${game + 1} is a draw` : `${M.names[a > b ? 0 : 1]} wins game ${game + 1}`, size / 2, size * .465);
+    ctx.font = `${cell * .5}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    ctx.fillStyle = theme.muted;
+    const nextUp = playing && game < M.games.length - 1 ? " · next game coming up" : "";
+    ctx.fillText(`${fmt(a)} – ${fmt(b)}${nextUp}`, size / 2, size * .555);
+  }
+}
+
+new ResizeObserver(() => {
+  canvas.width = canvas.height = Math.round(canvas.clientWidth * devicePixelRatio);
+}).observe(canvas);
+
+// ---------- start ----------
+
+readTheme();
+segmented($("speedSeg"), SPEEDS, speed, v => { speed = v; localStorage.setItem("cc.speed", v); });
+segmented($("gamesSeg"), GAME_COUNTS, games, v => { games = v; localStorage.setItem("cc.games", v); });
+loadBots().then(() => playMatch()).catch(() => {
+  $("error").textContent = "Can't reach the arena. Is python3 arena.py still running in the terminal?";
+  $("error").hidden = false;
+});
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

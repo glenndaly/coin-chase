@@ -22,7 +22,7 @@ python3 play.py partner greedy_bot
 python3 arena.py
 ```
 
-This opens a page where you choose two bots from a list and press **Play** to watch the match. It reads the bots again each time you press Play, so you can change a bot and replay straight away. Press Ctrl+C in the terminal to stop it.
+This opens a page where you choose two bots and press **Play match** to watch them. It reads the bots again each time, so you can change a bot and play straight away. **Rematch** replays the same boards, which is the fairest way to see if a change helped. Press Ctrl+C in the terminal to stop it.
 
 ## Play a league
 
