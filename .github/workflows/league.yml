@@ -15,12 +15,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Play the league
+        env:
+          ACTOR: ${{ github.actor }}
+          MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           python3 play.py --league --no-open | tee league.txt
           {
             echo "## League table"
             echo
-            echo "Pushed by **${{ github.actor }}**: ${{ github.event.head_commit.message }}"
+            echo "Pushed by **$ACTOR**: $MESSAGE"
             echo
             echo '```'
             cat league.txt
