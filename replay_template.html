@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coin Chase</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #ffffff; --ink: #1f2328; --muted: #6b7280;
+    --grid: #e7e3da; --a: #2f6fdf; --b: #e0702a; --coin: #e6b422; --coin-edge: #b58900;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a; --panel: #1f2226; --ink: #eceff3; --muted: #9aa3ad;
+      --grid: #2c3036; --a: #5b93f5; --b: #f08a47; --coin: #f2c94c; --coin-edge: #c9a227;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex; justify-content: center; padding: 24px 16px;
+  }
+  main { width: 100%; max-width: 560px; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  .score { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .player { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 18px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; }
+  .num { font-variant-numeric: tabular-nums; font-size: 28px; }
+  .turn { color: var(--muted); font-size: 14px; text-align: center; }
+  canvas { width: 100%; aspect-ratio: 1; background: var(--panel); border-radius: 10px; display: block; }
+  .tabs, .controls { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; align-items: center; }
+  button {
+    font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--grid); background: var(--panel); color: var(--ink);
+  }
+  button.on { border-color: var(--ink); font-weight: 600; }
+  label { color: var(--muted); font-size: 14px; display: flex; gap: 6px; align-items: center; }
+  .result { color: var(--muted); font-size: 14px; min-height: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Coin Chase</h1>
+  <div class="score">
+    <div class="player"><span class="dot" style="background:var(--a)"></span><span id="nameA"></span> <span class="num" id="scoreA">0</span></div>
+    <div class="turn" id="turn"></div>
+    <div class="player"><span class="num" id="scoreB">0</span> <span id="nameB"></span><span class="dot" style="background:var(--b)"></span></div>
+  </div>
+  <canvas id="board"></canvas>
+  <div class="controls">
+    <button id="play">Pause</button>
+    <button id="back">◀ Step</button>
+    <button id="fwd">Step ▶</button>
+    <button id="restart">Restart</button>
+    <label>Speed <input type="range" id="speed" min="1" max="30" value="8"></label>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="result" id="result"></div>
+</main>
+<script>
+const DATA = /*GAME_DATA*/null;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $ = id => document.getElementById(id);
+const canvas = $("board"), ctx = canvas.getContext("2d");
+const fmt = n => String(Math.round(n * 10) / 10);
+
+let game = 0, frame = 0, playing = true, last = 0, endedAt = 0;
+
+$("nameA").textContent = DATA.names[0];
+$("nameB").textContent = DATA.names[1];
+
+DATA.games.forEach((g, i) => {
+  const b = document.createElement("button");
+  const [a, z] = g.score;
+  b.textContent = `Game ${i + 1}: ${fmt(a)}–${fmt(z)}`;
+  b.onclick = () => { game = i; frame = 0; endedAt = 0; playing = true; draw(); };
+  $("tabs").appendChild(b);
+});
+
+function sizeCanvas() {
+  const px = canvas.clientWidth * devicePixelRatio;
+  canvas.width = canvas.height = px;
+}
+
+function draw() {
+  const g = DATA.games[game], f = g.frames[frame];
+  const W = DATA.width, H = DATA.height, cell = canvas.width / W;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = css("--grid");
+  ctx.lineWidth = 1;
+  for (let i = 1; i < W; i++) {
+    ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, canvas.height); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(canvas.width, i * cell); ctx.stroke();
+  }
+
+  for (const [x, y] of f.coins) {
+    ctx.beginPath();
+    ctx.arc((x + .5) * cell, (y + .5) * cell, cell * .22, 0, Math.PI * 2);
+    ctx.fillStyle = css("--coin"); ctx.fill();
+    ctx.lineWidth = cell * .05; ctx.strokeStyle = css("--coin-edge"); ctx.stroke();
+  }
+
+  const same = f.pos[0][0] === f.pos[1][0] && f.pos[0][1] === f.pos[1][1];
+  f.pos.forEach(([x, y], i) => {
+    const shift = same ? (i ? .14 : -.14) * cell : 0;
+    ctx.beginPath();
+    ctx.arc((x + .5) * cell + shift, (y + .5) * cell, cell * .36, 0, Math.PI * 2);
+    ctx.fillStyle = css(i ? "--b" : "--a"); ctx.fill();
+  });
+
+  $("scoreA").textContent = fmt(f.score[0]);
+  $("scoreB").textContent = fmt(f.score[1]);
+  $("turn").textContent = `Game ${game + 1} · turn ${frame}/${g.frames.length - 1}`;
+  $("play").textContent = playing ? "Pause" : "Play";
+  [...$("tabs").children].forEach((b, i) => b.classList.toggle("on", i === game));
+
+  const end = frame === g.frames.length - 1;
+  const [a, z] = g.score;
+  $("result").textContent = !end ? "" :
+    a === z ? "A draw!" : `${a > z ? DATA.names[0] : DATA.names[1]} wins this game.` +
+    (game < DATA.games.length - 1 ? " Next game starting…" : "");
+}
+
+function tick(t) {
+  const g = DATA.games[game];
+  const delay = 1000 / $("speed").value;
+  if (playing && t - last > delay) {
+    last = t;
+    if (frame < g.frames.length - 1) frame++;
+    else if (game < DATA.games.length - 1) {
+      if (!endedAt) endedAt = t;  // hold the final board for a moment
+      else if (t - endedAt > 1500) { game++; frame = 0; endedAt = 0; }
+    }
+    draw();
+  }
+  requestAnimationFrame(tick);
+}
+
+$("play").onclick = () => { playing = !playing; draw(); };
+$("back").onclick = () => { playing = false; frame = Math.max(0, frame - 1); draw(); };
+$("fwd").onclick = () => { playing = false; frame = Math.min(DATA.games[game].frames.length - 1, frame + 1); draw(); };
+$("restart").onclick = () => { game = 0; frame = 0; endedAt = 0; playing = true; draw(); };
+addEventListener("resize", () => { sizeCanvas(); draw(); });
+
+sizeCanvas(); draw(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
