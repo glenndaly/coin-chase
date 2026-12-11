@@ -105,6 +105,7 @@
     padding: 3px 12px; font-size: 12.5px; color: var(--muted); cursor: pointer;
   }
   .swap:hover { color: var(--ink); border-color: var(--muted); }
+  .swap:disabled { opacity: .4; cursor: default; color: var(--muted); border-color: var(--line); }
   .row { display: flex; justify-content: space-between; align-items: center; margin: 16px 0; }
   .label { color: var(--muted); font-size: 13px; }
   .actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
@@ -142,6 +143,70 @@
     margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 13.5px;
     background: color-mix(in srgb, var(--b) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--b) 35%, var(--panel));
   }
+  .link { border: 0; background: none; color: var(--muted); padding: 0; margin: 0 0 10px; cursor: pointer; font-size: 13px; }
+  .link:hover { color: var(--ink); }
+
+  /* the league */
+  :root { --win: #2f9e66; --loss: #d1495b; }
+  @media (prefers-color-scheme: dark) { :root { --win: #4cc38a; --loss: #f2777a; } }
+  .top .seg button { padding: 6px 16px; font-size: 13.5px; }
+  .pad { padding: 18px; }
+  .stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .card-head h2 { margin: 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .empty { color: var(--muted); padding: 48px 0; text-align: center; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .standings { width: 100%; }
+  .standings th {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600;
+    padding: 8px; text-align: right; border-bottom: 1px solid var(--line);
+  }
+  .standings td { padding: 11px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  .standings tr:last-child td { border-bottom: 0; }
+  .standings .l { text-align: left; width: 100%; }
+  .standings .rank { text-align: center; color: var(--muted); width: 36px; }
+  .standings .bot { font-weight: 600; }
+  .standings .pts { font-weight: 700; font-size: 16px; }
+  .track { height: 4px; border-radius: 2px; background: var(--cell); margin-top: 6px; max-width: 220px; overflow: hidden; }
+  .track i { display: block; height: 100%; background: var(--coin); border-radius: 2px; }
+  .medal {
+    display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+    font-size: 12px; font-weight: 700; color: #3a2a00; background: var(--coin); box-shadow: inset 0 0 0 2px var(--coin-edge);
+  }
+  .scroll { overflow-x: auto; }
+  .h2h th { font-size: 12px; color: var(--muted); font-weight: 600; padding: 6px 4px; white-space: nowrap; }
+  .h2h th.rowname { text-align: right; color: var(--ink); font-size: 13.5px; padding-right: 12px; }
+  .h2h td { padding: 3px; }
+  .cell {
+    display: inline-grid; place-items: center; width: 70px; height: 40px; border-radius: 9px;
+    border: 1px solid transparent; font-weight: 600; font-size: 13.5px; font-variant-numeric: tabular-nums; cursor: pointer;
+  }
+  .cell.win { background: color-mix(in srgb, var(--win) 15%, var(--panel)); color: var(--win); }
+  .cell.loss { background: color-mix(in srgb, var(--loss) 13%, var(--panel)); color: var(--loss); }
+  .cell.draw { background: var(--cell); color: var(--muted); }
+  .cell:hover { border-color: currentColor; }
+  .cell.self { background: repeating-linear-gradient(135deg, var(--cell) 0 5px, transparent 5px 10px); cursor: default; }
+  .fixture {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 14px; gap: 10px; align-items: center;
+    width: 100%; border: 1px solid transparent; background: transparent; border-radius: 9px;
+    padding: 7px 8px; cursor: pointer; font-size: 13.5px;
+  }
+  .fixture:hover { background: var(--panel-2); border-color: var(--line); }
+  .fixture span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fixture .home { text-align: right; }
+  .fixture .away { text-align: left; }
+  .fixture .won { font-weight: 700; }
+  .fixture .vs { font-variant-numeric: tabular-nums; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--cell); }
+  .fixture .go { color: var(--muted); }
+  #paceRow { flex-direction: column; align-items: stretch; gap: 8px; }
+  #paceRow .seg { display: flex; }
+  #paceRow .seg button { flex: 1; white-space: nowrap; padding: 6px 4px; }
+  .livebar {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px 14px; flex-wrap: wrap;
+    margin-top: 14px; min-height: 38px; font-size: 13px;
+  }
+  .livebar #liveStatus { font-weight: 700; font-size: 14px; color: var(--a); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -151,10 +216,11 @@
     <span class="logo"></span>
     <div><h1>Coin Chase</h1><p>Arena</p></div>
   </div>
-  <p class="keys"><kbd>Space</kbd> play / pause &nbsp; <kbd>←</kbd><kbd>→</kbd> step &nbsp; <kbd>1</kbd>–<kbd>9</kbd> pick a game</p>
+  <div class="seg" id="viewSeg" aria-label="View"></div>
+  <p class="keys" id="keys"><kbd>Space</kbd> play / pause &nbsp; <kbd>←</kbd><kbd>→</kbd> step &nbsp; <kbd>1</kbd>–<kbd>9</kbd> pick a game</p>
 </header>
 
-<div class="layout">
+<div class="layout" id="matchView">
   <section class="stage card">
     <div class="board-head">
       <div class="side a"><span class="swatch"></span><span class="name" id="nameA">…</span><span class="score" id="scoreA">0</span></div>
@@ -163,12 +229,16 @@
     </div>
     <div class="tug" title="Share of this board's coins"><i class="ta" id="tugA"></i><i class="tb" id="tugB"></i></div>
     <canvas id="board"></canvas>
-    <div class="controls">
+    <div class="controls" id="controls">
       <button class="icon main" id="playBtn" title="Play / pause (Space)">▶</button>
       <button class="icon" id="backBtn" title="Step back (←)">‹</button>
       <button class="icon" id="fwdBtn" title="Step forward (→)">›</button>
       <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Turn">
       <div class="seg" id="speedSeg" aria-label="Speed"></div>
+    </div>
+    <div class="livebar" id="liveBar" hidden>
+      <span id="liveStatus"></span>
+      <span class="muted"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Space</kbd> stay · <kbd>Esc</kbd> give up</span>
     </div>
   </section>
 
@@ -184,22 +254,61 @@
         <div class="slot-row"><span class="swatch"></span><div class="select"><select id="botB" aria-label="Orange bot"></select></div></div>
         <p class="about" id="aboutB"></p>
       </div>
-      <div class="row"><span class="label">Games in the match</span><div class="seg" id="gamesSeg"></div></div>
+      <div class="row" id="gamesRow"><span class="label">Games in the match</span><div class="seg" id="gamesSeg"></div></div>
+      <div class="row" id="paceRow" hidden><span class="label">Pace</span><div class="seg" id="paceSeg"></div></div>
       <div class="actions">
         <button class="primary" id="goBtn">Play match</button>
         <button id="rematchBtn" disabled title="Same boards as last time">Rematch</button>
       </div>
-      <p class="hint">Rematch uses the same boards as last time, so you can see if a change to a bot helped.</p>
+      <p class="hint" id="matchHint"></p>
     </section>
 
     <p class="error" id="error" hidden></p>
 
     <section class="card result" id="result" hidden>
+      <button class="link" id="backToLeague" hidden>← Back to the league</button>
       <p class="eyebrow">Result</p>
       <h2 id="headline"></h2>
       <p class="sub" id="series"></p>
       <div class="games" id="gameList"></div>
       <details id="problems" hidden><summary id="problemSummary"></summary><pre id="problemText"></pre></details>
+    </section>
+  </aside>
+</div>
+
+<div class="layout" id="leagueView" hidden>
+  <div class="stack">
+    <section class="card pad">
+      <div class="card-head"><h2>Standings</h2><span class="muted" id="leagueMeta"></span></div>
+      <p class="empty" id="leagueEmpty">Run the league to see who's top.</p>
+      <table class="standings" id="standings" hidden>
+        <thead><tr><th class="rank">#</th><th class="l">Bot</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Coins</th><th>Pts</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <section class="card pad" id="h2hCard" hidden>
+      <div class="card-head"><h2>Head to head</h2><span class="muted">Games won by each row's bot. Click one to watch it.</span></div>
+      <div class="scroll"><table class="h2h" id="h2h"></table></div>
+    </section>
+  </div>
+
+  <aside>
+    <section class="card setup">
+      <h2>League</h2>
+      <p class="hint" style="margin: 0 0 4px">Every bot plays every other bot. A match win is 3 points and a draw is 1. Ties on points are split by coins.</p>
+      <div class="row"><span class="label">Games per match</span><div class="seg" id="leagueGamesSeg"></div></div>
+      <div class="actions">
+        <button class="primary" id="leagueBtn">Run league</button>
+        <button id="leagueAgainBtn" disabled title="Same boards as last time">Run again</button>
+      </div>
+      <p class="hint">Run again uses the same boards, so you can see if a change to a bot moved it up the table.</p>
+    </section>
+
+    <p class="error" id="leagueError" hidden></p>
+
+    <section class="card result" id="fixturesCard" hidden>
+      <p class="eyebrow">Matches</p>
+      <div class="games" id="fixtures"></div>
     </section>
   </aside>
 </div>
@@ -215,7 +324,14 @@ const GAME_COUNTS = [[1, 1], [3, 3], [5, 5], [7, 7]];
 let theme = {}, BOTS = [], M = null;           // M is the match on screen
 let game = 0, frame = 0, t = 0, hold = 0;      // t: how far between this turn and the next (0 to 1)
 let playing = false, lastTime = 0, shown = "", scores = [0, 0];
+let view = "match", LEAGUE = null;
+const YOU = "__you__";                         // "You (keyboard)" in the blue list
+const PACES = [["Wait for me", 0], ["Relaxed", 360], ["Normal", 230], ["Fast", 150]];
+let pace = +(localStorage.getItem("cc.pace") ?? 230);
+let live = null, liveId = 0, ticker = null;    // live: the game you're playing right now
 let speed = +localStorage.getItem("cc.speed") || 8;
+let leagueGames = +localStorage.getItem("cc.lgames") || 5;
+const CANT_REACH = "Can't reach the arena. Is python3 arena.py still running in the terminal?";
 let games = +localStorage.getItem("cc.games") || 5;
 
 function el(tag, cls, text) {
@@ -245,26 +361,44 @@ function segmented(box, items, current, pick) {
 async function loadBots() {
   BOTS = await (await fetch("/api/bots")).json();
   const names = BOTS.map(b => b.name);
-  const fill = (select, saved, fallback) => {
+  const fill = (select, saved, fallback, withYou) => {
     const keep = select.value || localStorage.getItem(saved);
-    select.replaceChildren(...names.map(n => new Option(n, n)));
-    select.value = names.includes(keep) ? keep : fallback;
+    const options = names.map(n => new Option(n, n));
+    if (withYou) options.unshift(new Option("You (keyboard)", YOU));
+    select.replaceChildren(...options);
+    select.value = names.includes(keep) || (withYou && keep === YOU) ? keep : fallback;
   };
-  fill($("botA"), "cc.a", names.find(n => n !== "greedy_bot") || names[0]);
-  fill($("botB"), "cc.b", names.includes("greedy_bot") ? "greedy_bot" : names[1] || names[0]);
+  fill($("botA"), "cc.a", names.find(n => n !== "greedy_bot") || names[0], true);
+  fill($("botB"), "cc.b", names.includes("greedy_bot") ? "greedy_bot" : names[1] || names[0], false);
   describeBots();
 }
 
 function describeBots() {
   for (const side of ["A", "B"]) {
-    const bot = BOTS.find(b => b.name === $("bot" + side).value);
-    $("about" + side).textContent = bot && bot.about ? bot.about : "No description yet.";
+    const value = $("bot" + side).value, bot = BOTS.find(b => b.name === value);
+    $("about" + side).textContent = value === YOU ? "That's you! Steer with the arrow keys or WASD."
+      : bot && bot.about ? bot.about : "No description yet.";
   }
+  updateMode();
   localStorage.setItem("cc.a", $("botA").value);
   localStorage.setItem("cc.b", $("botB").value);
 }
 
 $("botA").onchange = $("botB").onchange = describeBots;
+
+const isYou = () => $("botA").value === YOU;
+
+function updateMode() {
+  const you = isYou();
+  $("gamesRow").hidden = you;
+  $("paceRow").hidden = !you;
+  $("swapBtn").disabled = you;
+  if (!$("goBtn").disabled) $("goBtn").textContent = you ? "Start game" : "Play match";
+  $("rematchBtn").textContent = you ? "Same board" : "Rematch";
+  $("matchHint").textContent = you
+    ? "Same board lets you try the same coins again. Wait for me gives you as long as you like for each move."
+    : "Rematch uses the same boards as last time, so you can see if a change to a bot helped.";
+}
 $("swapBtn").onclick = () => {
   [$("botA").value, $("botB").value] = [$("botB").value, $("botA").value];
   describeBots();
@@ -273,12 +407,13 @@ addEventListener("focus", () => loadBots().catch(() => {}));  // picks up new bo
 
 // ---------- playing a match ----------
 
-async function playMatch(seed) {
+async function playMatch(seed, count = games) {
+  if (live) quitHuman();
   const go = $("goBtn"), again = $("rematchBtn");
   go.disabled = again.disabled = true;
   go.textContent = "Playing…";
   $("error").hidden = true;
-  const query = new URLSearchParams({ a: $("botA").value, b: $("botB").value, games });
+  const query = new URLSearchParams({ a: $("botA").value, b: $("botB").value, games: count });
   if (seed != null) query.set("seed", seed);
   try {
     const data = await (await fetch("/api/match?" + query)).json();
@@ -286,28 +421,29 @@ async function playMatch(seed) {
     M = data;
     showResult();
     showGame(0);
-    playing = true;
+    playing = view === "match";
   } catch (e) {
-    $("error").textContent = e instanceof TypeError
-      ? "Can't reach the arena. Is python3 arena.py still running in the terminal?"
-      : e.message;
+    $("error").textContent = e instanceof TypeError ? CANT_REACH : e.message;
     $("error").hidden = false;
   } finally {
     go.disabled = false;
-    go.textContent = "Play match";
     again.disabled = !M;
+    updateMode();
   }
 }
 
-$("goBtn").onclick = () => playMatch();
-$("rematchBtn").onclick = () => playMatch(M.seed);
+$("goBtn").onclick = () => isYou() ? startHuman() : playMatch();
+$("rematchBtn").onclick = () => isYou() ? startHuman(M.seed) : playMatch(M.seed, M.games.length);
+
+const wins = name => name === "You" ? "You win" : `${name} wins`;
+$("backToLeague").onclick = () => setView("league");
 
 function showResult() {
   const [wa, wb] = M.wins, [na, nb] = M.names;
   const h = $("headline");
-  h.textContent = wa === wb ? "It's a tie" : `${wa > wb ? na : nb} wins`;
+  h.textContent = wa === wb ? "It's a tie" : wins(wa > wb ? na : nb) + (M.human && wa > wb ? "!" : "");
   h.className = wa === wb ? "" : wa > wb ? "a" : "b";
-  $("series").textContent = `${wa}–${wb} in games · ${fmt(M.coins[0])}–${fmt(M.coins[1])} coins`;
+  $("series").textContent = (M.human ? "" : `${wa}–${wb} in games · `) + `${fmt(M.coins[0])}–${fmt(M.coins[1])} coins`;
 
   const list = $("gameList");
   list.replaceChildren();
@@ -334,12 +470,13 @@ function showResult() {
     $("problemText").textContent = M.problems.join("\n\n") + (more > 0 ? `\n\n…and ${more} more` : "");
   }
   $("result").hidden = false;
+  $("backToLeague").hidden = !M.fromLeague;
   $("nameA").textContent = na;
   $("nameB").textContent = nb;
 }
 
 function showGame(i) {
-  game = i; frame = 0; t = 0; hold = 0;
+  game = i; frame = 0; t = 0; hold = 0; shown = "";
   scores = [0, 0];
   $("scrub").max = M.games[i].frames.length - 1;
 }
@@ -367,8 +504,9 @@ $("fwdBtn").onclick = () => step(1);
 $("scrub").oninput = e => { if (M) { playing = false; t = 0; frame = +e.target.value; } };
 
 addEventListener("keydown", e => {
+  if (live && view === "match") { liveKey(e); return; }
   const tag = e.target.tagName;
-  if (!M || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (!M || view !== "match" || e.metaKey || e.ctrlKey || e.altKey) return;
   if (tag === "SELECT" || (tag === "INPUT" && e.target.type !== "range")) return;
   if (e.key === " " && tag !== "BUTTON") { e.preventDefault(); togglePlay(); }
   else if (tag === "INPUT") return;  // the timeline handles its own arrow keys
@@ -391,7 +529,7 @@ function advance(dt) {
     }
     return;
   }
-  t += dt * speed;
+  t += dt * (M.live ? (pace ? 1000 / pace : 12) : speed);
   while (t >= 1 && frame < last) { t -= 1; frame++; }
   if (frame >= last) { t = 0; hold = 0; }
 }
@@ -506,34 +644,326 @@ function draw() {
     ctx.fillStyle = "#1d2127"; ctx.fill();
   }
 
-  // end of a game
-  if (frame === last) {
+  if (M.live && !live.started) {
+    banner("Press an arrow key to start", "You're blue, in the top-left corner", theme.a, size, cell);
+  } else if (M.quit) {
+    banner("You gave up", "Press Start game to try again", theme.ink, size, cell);
+  } else if (frame === last && !M.live) {
     const [a, b] = g.score;
-    ctx.globalAlpha = .85; ctx.fillStyle = theme["panel-2"];
-    ctx.fillRect(0, size * .38, size, size * .24);
-    ctx.globalAlpha = 1;
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = `700 ${cell * .9}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-    ctx.fillStyle = a === b ? theme.ink : theme[a > b ? "a" : "b"];
-    ctx.fillText(a === b ? `Game ${game + 1} is a draw` : `${M.names[a > b ? 0 : 1]} wins game ${game + 1}`, size / 2, size * .465);
-    ctx.font = `${cell * .5}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
-    ctx.fillStyle = theme.muted;
     const nextUp = playing && game < M.games.length - 1 ? " · next game coming up" : "";
-    ctx.fillText(`${fmt(a)} – ${fmt(b)}${nextUp}`, size / 2, size * .555);
+    banner(a === b ? `Game ${game + 1} is a draw` : `${wins(M.names[a > b ? 0 : 1])} game ${game + 1}`,
+      `${fmt(a)} – ${fmt(b)}${nextUp}`, a === b ? theme.ink : theme[a > b ? "a" : "b"], size, cell);
   }
+}
+
+function banner(title, sub, color, size, cell) {
+  ctx.globalAlpha = .85; ctx.fillStyle = theme["panel-2"];
+  ctx.fillRect(0, size * .38, size, size * .24);
+  ctx.globalAlpha = 1;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.font = `700 ${cell * .9}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+  ctx.fillStyle = color;
+  ctx.fillText(title, size / 2, size * .465);
+  ctx.font = `${cell * .5}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+  ctx.fillStyle = theme.muted;
+  ctx.fillText(sub, size / 2, size * .555);
 }
 
 new ResizeObserver(() => {
   canvas.width = canvas.height = Math.round(canvas.clientWidth * devicePixelRatio);
 }).observe(canvas);
 
+// ---------- you vs a bot ----------
+// Each turn the server sends the board; we answer with your move and get the next board back.
+
+const KEYS = {
+  ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+  w: "up", s: "down", a: "left", d: "right", W: "up", S: "down", A: "left", D: "right", " ": "stay",
+};
+
+const frameOf = s => ({ pos: [s.me, s.opponent], coins: s.coins, score: [s.my_score, s.opponent_score] });
+
+function dirOf(from, to) {
+  const dx = to[0] - from[0], dy = to[1] - from[1];
+  return dx > 0 ? "right" : dx < 0 ? "left" : dy > 0 ? "down" : dy < 0 ? "up" : "stay";
+}
+
+function showError(message) {
+  $("error").textContent = message;
+  $("error").hidden = false;
+}
+
+function setLiveUI(on) {
+  $("controls").hidden = on;
+  $("liveBar").hidden = !on;
+  $("keys").style.visibility = on ? "hidden" : "";
+  $("liveStatus").textContent = "Press an arrow key to start";
+}
+
+async function startHuman(seed) {
+  if (live) quitHuman();
+  const go = $("goBtn"), again = $("rematchBtn");
+  go.disabled = again.disabled = true;
+  $("error").hidden = true;
+  const query = new URLSearchParams({ bot: $("botB").value });
+  if (seed != null) query.set("seed", seed);
+  try {
+    const data = await (await fetch("/api/human/start?" + query)).json();
+    if (data.error) throw new Error(data.error);
+    M = {
+      live: true, names: data.names, width: data.width, height: data.height, seed: data.seed,
+      games: [{ score: [0, 0], frames: [frameOf(data.state)] }], wins: [0, 0], coins: [0, 0],
+      problems: [], problem_count: 0,
+    };
+    liveId++;
+    live = { started: false, busy: false, queued: null, held: null };
+    $("result").hidden = true;
+    $("nameA").textContent = data.names[0];
+    $("nameB").textContent = data.names[1];
+    showGame(0);
+    playing = false;
+    setLiveUI(true);
+    if (document.activeElement) document.activeElement.blur();  // so the arrow keys steer, not the menus
+  } catch (e) {
+    showError(e instanceof TypeError ? CANT_REACH : e.message);
+  } finally {
+    go.disabled = false;
+    again.disabled = !M;
+    updateMode();
+  }
+}
+
+function liveKey(e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Escape") { e.preventDefault(); quitHuman(); return; }
+  const move = KEYS[e.key];
+  if (!move) return;
+  e.preventDefault();
+  if (e.repeat && !pace) return;  // in "Wait for me", one press is one move
+  if (!pace) {
+    live.started = true;
+    if (live.busy) live.queued = move; else sendMove(move);
+    return;
+  }
+  live.held = move;
+  live.queued = move;
+  if (!live.started) {
+    live.started = true;
+    $("liveStatus").textContent = "Go!";
+    ticker = setInterval(tick, pace);
+    tick();
+  }
+}
+
+addEventListener("keyup", e => { if (live && KEYS[e.key] === live.held) live.held = null; });
+addEventListener("blur", () => { if (live) live.held = null; });
+
+// On a timer: send the last key you tapped, or the one you're holding, or stay still.
+function tick() {
+  if (!live || live.busy) return;
+  const move = live.queued || live.held || "stay";
+  live.queued = null;
+  sendMove(move);
+}
+
+async function sendMove(move) {
+  const id = liveId;
+  live.busy = true;
+  let data;
+  try {
+    data = await (await fetch("/api/human/move?m=" + move)).json();
+  } catch (e) {
+    data = { error: CANT_REACH };
+  }
+  if (id !== liveId || !live) return;  // you started a new game meanwhile
+  live.busy = false;
+  if (data.error) { endLive(); M.live = false; M.quit = true; showError(data.error); return; }
+  if (data.state) {
+    const g = M.games[0], next = frameOf(data.state), prev = g.frames[g.frames.length - 1];
+    next.moves = [dirOf(prev.pos[0], next.pos[0]), dirOf(prev.pos[1], next.pos[1])];
+    g.frames.push(next);
+    frame = g.frames.length - 2;
+    t = 0;
+    playing = true;
+    if (!pace) $("liveStatus").textContent = "Your move";
+  }
+  if (data.done) finishHuman(data);
+  else if (!pace && live.queued) { const q = live.queued; live.queued = null; sendMove(q); }
+}
+
+function finishHuman(data) {
+  const played = data.game, [a, b] = played.score;
+  const { names, width, height, seed } = M;
+  endLive();
+  M = {
+    names, width, height, seed, games: [played], wins: [a > b ? 1 : 0, b > a ? 1 : 0], coins: [a, b],
+    problems: data.problems, problem_count: data.problem_count, human: true,
+  };
+  showResult();
+  showGame(0);
+  frame = Math.max(0, lastFrame() - 1);  // finish off the last move, then show who won
+  t = 0;
+  playing = true;
+}
+
+function endLive() {
+  clearInterval(ticker);
+  ticker = null;
+  live = null;
+  liveId++;
+  setLiveUI(false);
+}
+
+function quitHuman() {
+  if (!live) return;
+  fetch("/api/human/quit").catch(() => {});
+  endLive();
+  if (M) { M.live = false; M.quit = true; playing = false; }
+}
+
+// ---------- the league ----------
+
+function setView(v) {
+  view = v;
+  $("matchView").hidden = v !== "match";
+  $("leagueView").hidden = v !== "league";
+  $("keys").style.visibility = v === "match" ? "" : "hidden";
+  [...$("viewSeg").children].forEach((b, i) => b.classList.toggle("on", ["match", "league"][i] === v));
+  history.replaceState(null, "", v === "league" ? "#league" : location.pathname);
+  if (v !== "match") playing = false;
+  if (v !== "match" && live) quitHuman();
+  if (v === "league" && !LEAGUE) runLeague();
+}
+
+async function runLeague(seed) {
+  const go = $("leagueBtn"), again = $("leagueAgainBtn");
+  go.disabled = again.disabled = true;
+  go.textContent = "Running…";
+  $("leagueError").hidden = true;
+  const query = new URLSearchParams({ games: leagueGames });
+  if (seed != null) query.set("seed", seed);
+  try {
+    const data = await (await fetch("/api/league?" + query)).json();
+    if (data.error) throw new Error(data.error);
+    LEAGUE = data;
+    showLeague();
+  } catch (e) {
+    $("leagueError").textContent = e instanceof TypeError ? CANT_REACH : e.message;
+    $("leagueError").hidden = false;
+  } finally {
+    go.disabled = false;
+    go.textContent = "Run league";
+    again.disabled = !LEAGUE;
+  }
+}
+
+$("leagueBtn").onclick = () => runLeague();
+$("leagueAgainBtn").onclick = () => runLeague(LEAGUE.seed);
+
+function showLeague() {
+  const L = LEAGUE, best = Math.max(1, ...L.table.map(r => r.Pts));
+  $("leagueMeta").textContent = `${L.table.length} bots · ${L.results.length} matches · best of ${L.games}`;
+  $("leagueEmpty").hidden = true;
+  $("standings").hidden = false;
+
+  // the table
+  const body = $("standings").tBodies[0];
+  body.replaceChildren();
+  L.table.forEach((r, i) => {
+    const tr = el("tr");
+    const rank = el("td", "rank");
+    rank.append(i === 0 ? el("span", "medal", "1") : String(i + 1));
+    const bot = el("td", "l"), track = el("div", "track"), fill = el("i");
+    fill.style.width = (r.Pts / best * 100) + "%";
+    track.append(fill);
+    bot.append(el("div", "bot", r.name), track);
+    tr.append(rank, bot, ...["P", "W", "D", "L"].map(k => el("td", "", r[k])), el("td", "", fmt(r.Coins)), el("td", "pts", r.Pts));
+    body.append(tr);
+  });
+
+  // head to head: each row's bot against each column's bot
+  const names = L.table.map(r => r.name);
+  const find = (a, b) => {
+    for (const r of L.results) {
+      if (r.names[0] === a && r.names[1] === b) return [r, 0];
+      if (r.names[0] === b && r.names[1] === a) return [r, 1];
+    }
+  };
+  const grid = $("h2h");
+  grid.replaceChildren();
+  const head = el("tr");
+  head.append(el("th"), ...names.map(n => el("th", "", n)));
+  grid.append(head);
+  for (const a of names) {
+    const tr = el("tr");
+    tr.append(el("th", "rowname", a));
+    for (const b of names) {
+      const td = el("td");
+      if (a === b) td.append(el("span", "cell self"));
+      else {
+        const [r, side] = find(a, b), mine = r.wins[side], theirs = r.wins[1 - side];
+        const cell = el("button", "cell " + (mine > theirs ? "win" : mine < theirs ? "loss" : "draw"), `${mine}–${theirs}`);
+        cell.title = `${a} vs ${b}. Click to watch.`;
+        cell.onclick = () => watchLeagueMatch(r.id);
+        td.append(cell);
+      }
+      tr.append(td);
+    }
+    grid.append(tr);
+  }
+  $("h2hCard").hidden = false;
+
+  // every match
+  const list = $("fixtures");
+  list.replaceChildren();
+  for (const r of L.results) {
+    const [a, b] = r.names, [wa, wb] = r.wins;
+    const row = el("button", "fixture");
+    row.append(
+      el("span", "home" + (wa > wb ? " won" : ""), a),
+      el("span", "vs", `${wa}–${wb}`),
+      el("span", "away" + (wb > wa ? " won" : ""), b),
+      el("span", "go", r.problems ? "⚠" : "›"),
+    );
+    row.title = r.problems ? `${r.problems} problem(s) with the bots. Click to watch.` : "Click to watch";
+    row.onclick = () => watchLeagueMatch(r.id);
+    list.append(row);
+  }
+  $("fixturesCard").hidden = false;
+}
+
+async function watchLeagueMatch(id) {
+  try {
+    const data = await (await fetch("/api/league/match?id=" + id)).json();
+    if (data.error) throw new Error(data.error);
+    M = data;
+    M.fromLeague = true;
+    $("botA").value = M.names[0];
+    $("botB").value = M.names[1];
+    describeBots();
+    setView("match");
+    showResult();
+    showGame(0);
+    playing = true;
+    $("rematchBtn").disabled = false;
+    scrollTo({ top: 0 });
+  } catch (e) {
+    $("leagueError").textContent = e instanceof TypeError ? CANT_REACH : e.message;
+    $("leagueError").hidden = false;
+  }
+}
+
 // ---------- start ----------
 
 readTheme();
 segmented($("speedSeg"), SPEEDS, speed, v => { speed = v; localStorage.setItem("cc.speed", v); });
 segmented($("gamesSeg"), GAME_COUNTS, games, v => { games = v; localStorage.setItem("cc.games", v); });
-loadBots().then(() => playMatch()).catch(() => {
-  $("error").textContent = "Can't reach the arena. Is python3 arena.py still running in the terminal?";
+segmented($("leagueGamesSeg"), GAME_COUNTS, leagueGames, v => { leagueGames = v; localStorage.setItem("cc.lgames", v); });
+segmented($("paceSeg"), PACES, pace, v => { pace = v; localStorage.setItem("cc.pace", v); });
+segmented($("viewSeg"), [["Match", "match"], ["League", "league"]], view, setView);
+if (location.hash === "#league") setView("league");
+loadBots().then(() => isYou() ? startHuman() : playMatch()).catch(() => {
+  $("error").textContent = CANT_REACH;
   $("error").hidden = false;
 });
 requestAnimationFrame(loop);
