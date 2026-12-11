@@ -3,6 +3,7 @@
 Usage:
     python3 play.py glenn partner        # best of 5, then opens the replay
     python3 play.py greedy_bot random_bot --games 3
+    python3 play.py --league             # every bot plays every other bot
 """
 
 import argparse
@@ -115,39 +116,93 @@ def fmt(n):
     return f"{n:g}"
 
 
+def play_match(names, games, base, log, verbose):
+    """Best of N between two bots. Returns the games and how many each won."""
+    bot_a, bot_b = load_bot(names[0]), load_bot(names[1])
+    played, wins, coins = [], [0, 0], [0.0, 0.0]
+    for g in range(games):
+        game = play_game(bot_a, bot_b, names, base + g, g % 2 == 1, log)
+        played.append(game)
+        a, b = game["score"]
+        coins[0] += a
+        coins[1] += b
+        if a != b:
+            wins[0 if a > b else 1] += 1
+        if verbose:
+            result = names[0] if a > b else names[1] if b > a else "draw"
+            print(f"Game {g + 1}: {names[0]} {fmt(a)} - {fmt(b)} {names[1]}   ({result})")
+    return played, wins, coins
+
+
+def all_bots():
+    return sorted(p.stem for p in (HERE / "bots").glob("*.py") if not p.stem.startswith("_"))
+
+
+def league(games, base, log):
+    """Every bot plays every other bot once. 3 points for a match win, 1 for a draw."""
+    names = all_bots()
+    table = {n: {"P": 0, "W": 0, "D": 0, "L": 0, "Pts": 0, "Coins": 0.0} for n in names}
+
+    print(f"League: {len(names)} bots, best of {games} each match\n")
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            _, wins, coins = play_match([a, b], games, base, log, verbose=False)
+            for me, them, mine, theirs, got in ((a, b, wins[0], wins[1], coins[0]), (b, a, wins[1], wins[0], coins[1])):
+                row = table[me]
+                row["P"] += 1
+                row["Coins"] += got
+                if mine > theirs:
+                    row["W"] += 1
+                    row["Pts"] += 3
+                elif mine == theirs:
+                    row["D"] += 1
+                    row["Pts"] += 1
+                else:
+                    row["L"] += 1
+            print(f"  {a} {wins[0]}-{wins[1]} {b}")
+
+    ranked = sorted(names, key=lambda n: (table[n]["Pts"], table[n]["Coins"]), reverse=True)
+    width = max(len(n) for n in names)
+    print(f"\n    {'Bot':<{width}}   P   W   D   L   Pts   Coins")
+    for pos, n in enumerate(ranked, 1):
+        r = table[n]
+        print(f"{pos:>2}. {n:<{width}}  {r['P']:>2}  {r['W']:>2}  {r['D']:>2}  {r['L']:>2}  {r['Pts']:>4}  {fmt(r['Coins']):>6}")
+    print(f"\nWatch any match with: python3 play.py {ranked[0]} {ranked[1]}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Coin Chase")
-    parser.add_argument("bot_a")
-    parser.add_argument("bot_b")
+    parser.add_argument("bot_a", nargs="?")
+    parser.add_argument("bot_b", nargs="?")
+    parser.add_argument("--league", action="store_true", help="every bot in bots/ plays every other bot")
     parser.add_argument("--games", type=int, default=5)
     parser.add_argument("--seed", type=int, help="pick the coin layouts (same seed = same boards)")
     parser.add_argument("--no-open", action="store_true", help="don't open the replay in a browser")
     args = parser.parse_args()
 
-    names = [args.bot_a, args.bot_b]
-    bot_a, bot_b = load_bot(args.bot_a), load_bot(args.bot_b)
     base = args.seed if args.seed is not None else random.randrange(1_000_000)
+    log = []
 
-    log, games, wins = [], [], [0, 0]
-    for g in range(args.games):
-        game = play_game(bot_a, bot_b, names, base + g, g % 2 == 1, log)
-        games.append(game)
-        a, b = game["score"]
-        if a != b:
-            wins[0 if a > b else 1] += 1
-        result = names[0] if a > b else names[1] if b > a else "draw"
-        print(f"Game {g + 1}: {names[0]} {fmt(a)} - {fmt(b)} {names[1]}   ({result})")
-
-    print()
-    if wins[0] == wins[1]:
-        print(f"It's a tie, {wins[0]} games each.")
+    if args.league:
+        league(args.games, base, log)
     else:
-        w = 0 if wins[0] > wins[1] else 1
-        print(f"{names[w]} wins {wins[w]}-{wins[1 - w]}!")
+        if not args.bot_b:
+            parser.error("name two bots, e.g. python3 play.py glenn partner (or use --league)")
+        names = [args.bot_a, args.bot_b]
+        games, wins, _ = play_match(names, args.games, base, log, verbose=True)
+
+        print()
+        if wins[0] == wins[1]:
+            print(f"It's a tie, {wins[0]} games each.")
+        else:
+            w = 0 if wins[0] > wins[1] else 1
+            print(f"{names[w]} wins {wins[w]}-{wins[1 - w]}!")
 
     if log:
         print(f"\n{len(log)} problem(s) with the bots. First one:\n{log[0]}")
 
+    if args.league:
+        return
     template = (HERE / "replay_template.html").read_text()
     data = {"names": names, "width": WIDTH, "height": HEIGHT, "games": games}
     out = HERE / "replay.html"

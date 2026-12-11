@@ -16,6 +16,16 @@ You can pit any two bots in the `bots/` folder against each other:
 python3 play.py partner greedy_bot
 ```
 
+## Play a league
+
+```
+python3 play.py --league
+```
+
+Every bot in `bots/` plays every other bot, best of 5. A match win is 3 points and a draw is 1. Ties on points are split by total coins eaten.
+
+Make as many bots as you like. Each file in `bots/` is a bot, and its file name is its name. Start a name with `_` to keep a bot out of the league while you work on it.
+
 ## The rules
 
 - The board is 15 × 15. The bots start in opposite corners.
@@ -55,3 +65,4 @@ You don't have to write any code. Open Claude Code in this folder and try:
 - "Play partner against greedy_bot and tell me who wins."
 - "My bot keeps chasing coins the other bot is closer to. Make it go for coins it can reach first."
 - "Why did my bot lose game 3?"
+- "Make me a new bot called sneaky that tries to steal coins near the other bot, then run the league."
