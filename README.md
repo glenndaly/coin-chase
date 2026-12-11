@@ -16,6 +16,14 @@ You can pit any two bots in the `bots/` folder against each other:
 python3 play.py partner greedy_bot
 ```
 
+## Pick bots in your browser
+
+```
+python3 arena.py
+```
+
+This opens a page where you choose two bots from a list and press **Play** to watch the match. It reads the bots again each time you press Play, so you can change a bot and replay straight away. Press Ctrl+C in the terminal to stop it.
+
 ## Play a league
 
 ```
