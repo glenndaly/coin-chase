@@ -10,7 +10,7 @@ The people using this are often new to coding. Explain things in plain English, 
 
 ## Sharing bots (GitHub)
 
-Each player has their own copy of this repo and pushes to the same GitHub repo. When someone asks to share or push their bot:
+Both players work in this folder and push to GitHub with the same account. When someone asks to share or push their bot:
 
 1. `git pull --rebase` first, to pick up the other player's bots.
 2. Commit only their own bot files, with a short message saying what the bot does now.
