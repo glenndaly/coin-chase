@@ -66,3 +66,9 @@ You don't have to write any code. Open Claude Code in this folder and try:
 - "My bot keeps chasing coins the other bot is closer to. Make it go for coins it can reach first."
 - "Why did my bot lose game 3?"
 - "Make me a new bot called sneaky that tries to steal coins near the other bot, then run the league."
+
+## The arena
+
+Every push to GitHub plays the league automatically. To see the table, open the repo on GitHub, click **Actions**, then the latest **League** run.
+
+To share a bot, ask Claude: "Push my bot to GitHub."
